@@ -1,0 +1,51 @@
+import java.util.Scanner;
+
+public class LeakyBucket {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int buck_cap = 4, rate = 3, buck_rem = 0, sent, recv;
+        int[] a = new int[20];
+
+        System.out.println("Enter the number of packets:");
+        int n = sc.nextInt();
+        System.out.println("Enter the packets:");
+        for (int i = 1; i <= n; i++) {
+            a[i] = sc.nextInt();
+        }
+
+        System.out.println("Clock\tPacketSize\tAccepted\tSent\tRemaining");
+        for (int i = 1; i <= n; i++) {
+            // 1. Accept or Drop
+            if (a[i] != 0) {
+                if (buck_rem + a[i] > buck_cap) {
+                    recv = -1;
+                } else {
+                    recv = a[i];
+                    buck_rem += a[i];
+                }
+            } else {
+                recv = 0;
+            }
+
+            // 2. Send / Leak
+            if (buck_rem != 0) {
+                if (buck_rem < rate) {
+                    sent = buck_rem;
+                    buck_rem = 0;
+                } else {
+                    sent = rate;
+                    buck_rem -= rate;
+                }
+            } else {
+                sent = 0;
+            }
+
+            // 3. Print row
+            if (recv == -1) {
+                System.out.println(i + "\t" + a[i] + "\t\tDropped\t\t" + sent + "\t" + buck_rem);
+            } else {
+                System.out.println(i + "\t" + a[i] + "\t\t" + recv + "\t\t" + sent + "\t" + buck_rem);
+            }
+        }
+    }
+}

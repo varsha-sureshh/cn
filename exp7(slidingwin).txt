@@ -1,0 +1,28 @@
+import java.util.Scanner;
+
+public class SlidingWindow {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter total number of packets to send: ");
+        int total = sc.nextInt();
+        System.out.print("Enter window size: ");
+        int win = sc.nextInt();
+
+        int sent = 0, ack = 0;
+
+        while (ack < total) {
+            for (int i = 0; i < win && sent < total; i++) {
+                System.out.println("Sending packet " + sent);
+                sent++;
+            }
+
+            System.out.print("Enter number of acknowledgments received: ");
+            int ackCount = sc.nextInt();
+            ack += ackCount;
+            System.out.println("Acknowledgments received up to packet " + (ack - 1));
+        }
+
+        System.out.println("All packets sent and acknowledged.");
+    }
+}

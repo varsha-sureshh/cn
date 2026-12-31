@@ -1,0 +1,49 @@
+Server-
+import java.io.*;
+import java.net.*;
+import java.nio.file.Files;
+public class FileServer {
+    public static void main(String[] args) throws Exception {
+        try (ServerSocket server = new ServerSocket(5000)) {
+            System.out.println("Server started...\nWaiting for client connection...");
+            try (Socket socket = server.accept();
+                 DataOutputStream out = new DataOutputStream(socket.getOutputStream())) {
+                System.out.println("Client connected.");
+                String name = new DataInputStream(socket.getInputStream()).readUTF();
+                System.out.println("Requested file: " + name);
+                File file = new File(name);
+                if (file.isFile()) {
+                    out.writeUTF("FOUND");
+                    Files.copy(file.toPath(), out);
+                    System.out.println("File sent successfully.");
+                } else {
+                    out.writeUTF("NOT_FOUND");
+                    System.out.println("File not found.");
+                }
+            }
+        }
+    }
+}
+
+
+client - 
+import java.io.*;
+import java.net.*;
+import java.util.Scanner;
+public class FileClient {
+    public static void main(String[] args) throws Exception {
+        try (Socket socket = new Socket("localhost", 5000)) {
+            System.out.print("Enter the filename: ");
+            String name = new Scanner(System.in).nextLine();
+            new DataOutputStream(socket.getOutputStream()).writeUTF(name);
+            DataInputStream in = new DataInputStream(socket.getInputStream());
+            if (in.readUTF().equals("FOUND")) {
+                System.out.println("\nFile contents:");
+                in.transferTo(System.out);   // prints everything the server sends
+                System.out.println("\n\nFile received successfully.");
+            } else {
+                System.out.println("Requested file not found on server.");
+            }
+        }
+    }
+}

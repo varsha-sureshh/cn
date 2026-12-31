@@ -1,0 +1,58 @@
+set ns [new Simulator]
+set tr [open prog2.tr w]
+$ns trace-all $tr
+set nam [open prog2.nam w]
+$ns namtrace-all $nam
+
+proc Finish {} {
+    global ns tr nam
+    $ns flush-trace
+    close $tr
+    close $nam
+    exec nam prog2.nam &
+    puts "The number of ping packets dropped are "
+    exec grep "^d" prog2.tr | cut -d " " -f 5 | grep -c "ping" &
+    exit 0
+}
+
+for {set i 0} {$i < 6} {incr i} {
+    set n($i) [$ns node]
+}
+for {set j 0} {$j < 5} {incr j} {
+    $ns duplex-link $n($j) $n([expr $j+1]) 0.1Mb 10ms DropTail
+}
+
+Agent/Ping instproc recv {from rtt} {
+    $self instvar node_
+    puts "node [$node_ id] received ping answer from $from with round trip time $rtt ms"
+}
+
+set p0 [new Agent/Ping]
+$ns attach-agent $n(0) $p0
+set p1 [new Agent/Ping]
+$ns attach-agent $n(5) $p1
+$ns connect $p0 $p1
+
+$ns queue-limit $n(2) $n(3) 2
+
+set tcp [new Agent/TCP]
+$ns attach-agent $n(2) $tcp
+set sink [new Agent/TCPSink]
+$ns attach-agent $n(4) $sink
+$ns connect $tcp $sink
+
+set cbr [new Application/Traffic/CBR]
+$cbr set packetSize_ 500
+$cbr set rate_ 1Mb
+$cbr attach-agent $tcp
+
+$ns at 0.2 "$p0 send"
+$ns at 0.4 "$p1 send"
+$ns at 0.4 "$cbr start"
+$ns at 0.8 "$p0 send"
+$ns at 1.0 "$p1 send"
+$ns at 1.2 "$cbr stop"
+$ns at 1.4 "$p0 send"
+$ns at 1.6 "$p1 send"
+$ns at 1.8 "Finish"
+$ns run

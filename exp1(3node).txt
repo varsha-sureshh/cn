@@ -1,0 +1,50 @@
+set ns [new Simulator]
+set tr [open prog1.tr w]
+$ns trace-all $tr
+set nam [open prog1.nam w]
+$ns namtrace-all $nam
+
+proc Finish {} {
+    global ns tr nam
+    $ns flush-trace
+    close $tr
+    close $nam
+    exec nam prog1.nam &
+    exit 0
+}
+
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+
+$ns duplex-link $n0 $n1 1Mb 10ms DropTail
+$ns duplex-link $n1 $n2 1Mb 10ms DropTail
+$ns queue-limit $n0 $n1 10
+$ns queue-limit $n1 $n2 10
+
+set tcp [new Agent/TCP]
+$ns attach-agent $n0 $tcp
+set sink [new Agent/TCPSink]
+$ns attach-agent $n2 $sink
+$ns connect $tcp $sink
+
+set cbr [new Application/Traffic/CBR]
+$cbr set packetSize_ 100
+$cbr set rate_ 1Mb
+$cbr attach-agent $tcp
+
+$ns at 0.0 "$cbr start"
+$ns at 5.0 "Finish"
+$ns run
+
+
+
+prog1.awk
+{
+    if ($1 == "d" && $3 == "0") {
+        c++
+    }
+}
+END {
+    printf("The total number of packets dropped due to congestion: %d\n", c)
+}
